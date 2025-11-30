@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Word World - Maker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DotGothic16&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Mario Maker Visual Style --- */
+        :root {
+            --mm-blue-bg: #5C94FC;
+            --mm-grid-line: rgba(255, 255, 255, 0.25);
+            --mm-yellow-panel: #FBD000;
+            --mm-red-btn: #E52521;
+            --mm-green-btn: #43B047;
+            --brick-color: #92400C;
+        }
+
+        body {
+            font-family: 'DotGothic16', 'Press Start 2P', sans-serif;
+            background-color: var(--mm-blue-bg);
+            /* 編輯器網格 */
+            background-image: 
+                linear-gradient(var(--mm-grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--mm-grid-line) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: center top;
+            color: #333;
+            padding-bottom: 80px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 底部紅磚地板 */
+        .ground-floor {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 48px;
+            background-color: var(--brick-color);
+            /* 模擬磚塊紋理 */
+            background-image: 
+                linear-gradient(335deg, rgba(0,0,0,0.3) 23px, transparent 23px),
+                linear-gradient(155deg, rgba(0,0,0,0.3) 23px, transparent 23px),
+                linear-gradient(335deg, rgba(0,0,0,0.3) 23px, transparent 23px),
+                linear-gradient(155deg, rgba(0,0,0,0.3) 23px, transparent 23px);
+            background-size: 48px 48px; background-position: 0px 2px;
+            border-top: 4px solid #000;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+            z-index: 40;
+        }
+        .ground-deco {
+            position: fixed; bottom: 48px; left: 0; width: 100%; height: 6px;
+            background: repeating-linear-gradient(90deg, #000 0, #000 4px, transparent 4px, transparent 8px);
+            opacity: 0.2; z-index: 41; pointer-events: none;
+        }
+
+        /* 字體與標籤 */
+        .en-font { font-family: 'Press Start 2P', cursive; }
+        .zh-game-font { font-family: 'DotGothic16', sans-serif; font-weight: 700; letter-spacing: 1px; }
+
+        .en-label {
+            display: block; font-size: 0.7rem; font-family: 'Press Start 2P', cursive;
+            color: #fff; text-shadow: 2px 2px 0px #000; margin-bottom: 4px;
+        }
+        .zh-label {
+            display: block; font-size: 0.9rem; font-family: 'DotGothic16', sans-serif;
+            font-weight: 700; color: #333; background: rgba(255,255,255,0.9);
+            padding: 2px 8px; border-radius: 4px; display: inline-block;
+            border-bottom: 2px solid #ccc;
+        }
+
+        /* 主容器卡片 */
+        .mario-card {
+            background-color: #fff; border: 4px solid #000;
+            box-shadow: 8px 8px 0px rgba(0,0,0,0.4); border-radius: 8px;
+            padding: 1.5rem; position: relative; margin-bottom: 24px;
+        }
+        .card-screw {
+            position: absolute; width: 12px; height: 12px; background: #ddd;
+            border-radius: 50%; border: 2px solid #333; top: 10px; right: 10px;
+            box-shadow: inset 1px 1px 2px #fff;
+        }
+
+        /* A4 紙張 */
+        .a4-page {
+            width: 100%; max-width: 210mm; min-height: 297mm;
+            background-color: white; box-shadow: 0 0 25px rgba(0, 0, 0, 0.3);
+            padding: 30px 40px; margin: 0 auto; border: 1px solid #ccc;
+            box-sizing: border-box; position: relative;
+        }
+
+        /* 遊戲按鈕 */
+        .btn-maker {
+            border: 3px solid #000; border-radius: 8px; position: relative;
+            padding: 12px 10px; box-shadow: 0 6px 0 #000; transition: all 0.05s;
+            text-align: center; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; cursor: pointer; width: 100%;
+        }
+        .btn-maker:active { transform: translateY(6px); box-shadow: 0 0 0 #000; }
+        
+        .btn-red { background-color: var(--mm-red-btn); }
+        .btn-green { background-color: var(--mm-green-btn); }
+        .btn-yellow { background-color: var(--mm-yellow-panel); }
+        .btn-yellow .en-label { color: #000; text-shadow: none; font-weight: 900; } 
+        .btn-blue { background-color: #0088CC; }
+        
+        .btn-maker:disabled { 
+            background-color: #ccc; cursor: not-allowed; 
+            box-shadow: 0 2px 0 #555; transform: translateY(4px); filter: grayscale(100%); 
+        }
+
+        /* 輸入框 */
+        textarea, input[type="text"] {
+            border: 3px solid #000; background-color: #fdf6e3;
+            font-family: 'DotGothic16', monospace; font-size: 1.2rem;
+            border-radius: 4px; box-shadow: inset 3px 3px 0px rgba(0,0,0,0.1);
+        }
+        textarea:focus, input:focus { outline: none; border-color: var(--mm-red-btn); background-color: #fff; }
+
+        .interactive-word { display: inline-flex; margin-right: 0.8rem; gap: 2px; align-items: center; }
+        .blank-space {
+            display: inline-flex; justify-content: center; align-items: center;
+            margin: 0 1px; min-width: 0.8rem; text-align: center;
+            border-bottom: 4px solid #000; font-size: 0.8em; color: transparent;
+            background-color: #ffe4e4;
+        }
+
+        /* 標題設計 (仿圖檔) */
+        .game-title-box {
+            text-align: center; background: #fff; border: 6px solid #000;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.4); padding: 15px 40px;
+            display: inline-block; transform: rotate(-1deg); border-radius: 4px;
+            position: relative;
+        }
+        .game-title-main {
+            font-family: 'Press Start 2P', cursive; font-size: 2.2rem;
+            /* 紅黃漸層字 */
+            background: linear-gradient(to bottom, #E52521 50%, #FBD000 50%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(4px 4px 0px #000); line-height: 1.2; letter-spacing: -2px;
+        }
+        .game-title-zh {
+            font-family: 'DotGothic16', sans-serif; font-size: 1.2rem; color: #333;
+            margin-top: 5px; font-weight: 700;
+        }
+        /* 裝飾圖示 */
+        .title-icon { position: absolute; font-size: 2rem; animation: bounce 2s infinite; }
+        .icon-l { top: -20px; left: -20px; animation-delay: 0s; }
+        .icon-r { bottom: -20px; right: -20px; animation-delay: 1s; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* 金幣按鈕 */
+        .coin-btn {
+            width: 32px; height: 32px; background: #FFD700;
+            border: 2px solid #DAA520; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        .coin-btn:active { transform: scale(0.9); }
+        .coin-btn svg { width: 18px; height: 18px; fill: #B8860B; }
+
+        @media print {
+            body { background: white !important; background-image: none !important; padding-bottom: 0; }
+            .ground-floor, .ground-deco, #controlPanel, #app-header-container, #headerMessage { display: none !important; }
+            .main-container { max-width: none !important; margin: 0 !important; width: 100% !important; }
+            .a4-page { box-shadow: none !important; border: none !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .coin-btn { display: none !important; } 
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="ground-deco"></div>
+    <div class="ground-floor"></div>
+
+    <div id="app-header-container" class="flex justify-center w-full mb-8">
+        <div class="game-title-box">
+            <div class="title-icon icon-l">🍄</div>
+            <div class="game-title-main">SUPER WORD WORLD</div>
+            <div class="game-title-zh">超級單字世界</div>
+            <div class="text-xs font-bold text-gray-400 mt-1 font-mono">MAKER: Lisa Chen</div>
+            <div class="title-icon icon-r">⭐</div>
+        </div>
+    </div>
+
+    <div id="app" class="main-container max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+        
+        <!-- 左欄: 預覽輸出區 -->
+        <div class="lg:w-1/2 flex-shrink-0 flex justify-center order-2 lg:order-1">
+            <div id="quizOutput" class="a4-page">
+                <!-- 標題區塊 -->
+                <div class="flex items-center justify-center mb-8 border-b-4 border-black pb-4">
+                    <div class="text-center">
+                        <h1 class="text-3xl font-black text-red-600 en-font" style="text-shadow: 2px 2px 0 #000;">VOCABULARY<br>CHALLENGE</h1>
+                    </div>
+                </div>
+                
+                <p id="headerMessage" class="text-center text-blue-800 mb-6 font-bold bg-blue-100 p-3 rounded-lg border-2 border-dashed border-blue-400 zh-game-font text-lg">
+                    [ 請開始 ] 在右側輸入單字並生成測驗！
+                </p>
+                
+                <div id="quizContent" class="text-lg leading-relaxed text-gray-800" style="columns: 1;">
+                    <div class="flex flex-col items-center justify-center h-64 text-gray-400 opacity-60">
+                        <div class="text-6xl mb-4 font-mono">?</div>
+                        <div class="en-font text-xs">PRESS START TO BEGIN</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右欄: 控制面板 -->
+        <div id="controlPanel" class="lg:w-1/2 space-y-6 order-1 lg:order-2 pb-10">
+
+            <!-- 1. 輸入區 -->
+            <div class="mario-card">
+                <div class="card-screw"></div>
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <span class="bg-black text-white px-2 py-1 mr-2 text-sm en-font">1</span>
+                    <span class="text-red-600 en-font mr-2">INPUT /</span>
+                    <span class="zh-game-font text-gray-700">內容輸入</span>
+                </h2>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-bold text-gray-700 mb-2 zh-game-font">上傳文字檔 (.txt)</label>
+                    <input type="file" id="fileUpload" accept=".txt" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-none file:border-2 file:border-black file:text-xs file:font-bold file:bg-yellow-400 file:text-black hover:file:bg-yellow-500 cursor-pointer">
+                </div>
+
+                <div class="mb-4">
+                    <label for="liveInput" class="block text-sm font-bold text-gray-700 mb-2 zh-game-font">或直接輸入單字：</label>
+                    <textarea id="liveInput" rows="5" class="w-full p-3" placeholder="apple&#10;banana&#10;mario&#10;star"></textarea>
+                </div>
+
+                <button id="submitBtn" class="btn-maker btn-red">
+                    <span class="en-label">GENERATE QUIZ!</span>
+                    <span class="zh-label">生成測驗 (Start)</span>
+                </button>
+            </div>
+            
+            <!-- 2. 設定 -->
+            <div class="mario-card">
+                <div class="card-screw"></div>
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <span class="bg-black text-white px-2 py-1 mr-2 text-sm en-font">2</span>
+                    <span class="text-blue-600 en-font mr-2">SETTINGS /</span>
+                    <span class="zh-game-font text-gray-700">設定</span>
+                </h2>
+                
+                <button id="generateDefinitionsBtn" class="btn-maker btn-yellow mb-3" disabled>
+                    <span class="en-label">AUTO TRANSLATE</span>
+                    <span class="zh-label">自動中文翻譯 (免費)</span>
+                </button>
+
+                <div id="definitionPanel" class="space-y-2 max-h-40 overflow-y-auto p-2 border-2 border-gray-200 bg-gray-50 rounded mb-3">
+                    <p class="text-xs text-gray-400 text-center font-mono py-2 zh-game-font">無資料 (No Data)</p>
+                </div>
+                
+                <div class="flex items-center mb-4 pb-4 border-b-2 border-dashed border-gray-300">
+                    <input type="checkbox" id="showDefinitions" class="h-5 w-5 text-red-600 border-2 border-black rounded focus:ring-0 cursor-pointer">
+                    <label for="showDefinitions" class="ml-3 block font-bold text-gray-700 text-sm zh-game-font">
+                        顯示中文定義 (Show Chinese)
+                    </label>
+                </div>
+
+                <div class="flex space-x-3 mb-4">
+                    <button id="cols1Btn" class="btn-maker btn-blue flex-1">
+                        <span class="en-label">1 COL</span>
+                        <span class="zh-label">單欄</span>
+                    </button>
+                    <button id="cols2Btn" class="btn-maker btn-blue opacity-50 flex-1">
+                        <span class="en-label">2 COLS</span>
+                        <span class="zh-label">雙欄</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. 匯出 -->
+            <div class="mario-card bg-yellow-50">
+                <div class="card-screw"></div>
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <span class="bg-black text-white px-2 py-1 mr-2 text-sm en-font">3</span>
+                    <span class="text-green-600 en-font mr-2">EXPORT /</span>
+                    <span class="zh-game-font text-gray-700">匯出與存檔</span>
+                </h2>
+
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <button id="exportPDF" class="btn-maker btn-green">
+                        <span class="en-label">PDF</span>
+                        <span class="zh-label">列印 PDF</span>
+                    </button>
+                    <button id="exportWord" class="btn-maker btn-green">
+                        <span class="en-label">WORD</span>
+                        <span class="zh-label">下載 Word</span>
+                    </button>
+                </div>
+                
+                <button id="exportStudentHtmlBtn" class="btn-maker btn-red mb-3">
+                    <span class="en-label">GAME HTML 🎮</span>
+                    <span class="zh-label">匯出學生遊戲網頁 (含BGM)</span>
+                </button>
+
+                <button id="saveQuiz" class="btn-maker btn-yellow">
+                    <span class="en-label">CLOUD SAVE</span>
+                    <span class="zh-label">雲端存檔 (模擬)</span>
+                </button>
+                <p id="saveMessage" class="text-sm text-center text-gray-500 hidden mt-2 font-mono bg-white p-2 border border-gray-300 rounded"></p>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- 訊息彈窗 -->
+    <div id="messageModal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-[100]">
+        <div class="bg-white border-[6px] border-black p-6 max-w-sm w-full shadow-[10px_10px_0_#444] relative text-center rounded-lg">
+            <div class="text-4xl mb-2">🍄</div>
+            <h3 class="text-xl font-bold text-red-600 mb-4 en-font" id="modalTitle">MESSAGE</h3>
+            <p class="text-gray-800 mb-6 text-lg zh-game-font leading-tight" id="modalBody"></p>
+            <button id="modalCloseBtn" class="btn-maker btn-green">
+                <span class="en-label">OK</span>
+                <span class="zh-label">知道了</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Audio System (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function safePlaySound(type) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                
+                if (type === 'jump') { 
+                    osc.type = 'square'; osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(); osc.stop(now + 0.1);
+                } else if (type === 'coin') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(990, now);
+                    osc.frequency.setValueAtTime(1320, now + 0.08);
+                    gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(); osc.stop(now + 0.3);
+                }
+            } catch (e) {}
+        }
+
+        // --- 2. Logic ---
+        let wordsData = [];
+        let currentColumns = 1;
+        const liveInput = document.getElementById('liveInput');
+        const definitionPanel = document.getElementById('definitionPanel');
+        const messageModal = document.getElementById('messageModal');
+        const headerMessage = document.getElementById('headerMessage');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('fileUpload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if(file){ const r = new FileReader(); r.onload = (e) => liveInput.value = e.target.result; r.readAsText(file); }
+            });
+            document.getElementById('submitBtn').addEventListener('click', generateQuiz);
+            document.getElementById('generateDefinitionsBtn').addEventListener('click', translateWords);
+            document.getElementById('cols1Btn').addEventListener('click', () => setColumns(1));
+            document.getElementById('cols2Btn').addEventListener('click', () => setColumns(2));
+            document.getElementById('exportPDF').addEventListener('click', doExportPDF);
+            document.getElementById('exportWord').addEventListener('click', doExportWord);
+            document.getElementById('exportStudentHtmlBtn').addEventListener('click', doExportHTML);
+            document.getElementById('saveQuiz').addEventListener('click', doSaveCloud);
+            document.getElementById('modalCloseBtn').addEventListener('click', () => { messageModal.classList.add('hidden'); messageModal.classList.remove('flex'); });
+            document.getElementById('showDefinitions').addEventListener('change', renderQuiz);
+        });
+
+        function showModal(title, body) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalBody').innerText = body;
+            messageModal.classList.remove('hidden');
+            messageModal.classList.add('flex');
+            safePlaySound('jump');
+        }
+
+        function generateQuiz() {
+            safePlaySound('jump');
+            const text = liveInput.value;
+            if (!text || text.trim() === '') { showModal('ERROR', '請輸入英文單字！'); return; }
+            const rawWords = text.replace(/[^a-zA-Z\s']/g, ' ').toLowerCase().split(/\s+/).filter(w => w.length > 0);
+            const uniqueWords = [...new Set(rawWords)];
+            
+            wordsData = uniqueWords.map((word, index) => ({
+                id: index + 1, text: word, blankState: Array(word.length).fill(false), chineseDefinition: ''
+            }));
+
+            headerMessage.innerHTML = `★ 載入 ${wordsData.length} 個單字！點擊下方字母可挖空。<br>(Click letters to hide)`;
+            headerMessage.className = "text-center text-green-700 mb-6 font-bold bg-green-100 p-3 rounded-lg border-2 border-green-300 zh-game-font text-lg";
+            renderDefinitionPanel(); renderQuiz();
+        }
+
+        function renderDefinitionPanel() {
+            const btn = document.getElementById('generateDefinitionsBtn');
+            definitionPanel.innerHTML = '';
+            if (wordsData.length === 0) { btn.disabled = true; return; }
+            btn.disabled = false;
+            wordsData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center space-x-2 border-b border-gray-200 pb-1 mb-1';
+                div.innerHTML = `
+                    <span class="font-bold text-gray-700 w-1/3 truncate font-mono text-sm">${item.id}. ${item.text}</span>
+                    <input type="text" data-id="${item.id}" value="${item.chineseDefinition}" placeholder="中文" class="w-2/3 p-1 text-sm rounded border border-gray-300 zh-game-font">
+                `;
+                div.querySelector('input').addEventListener('input', (e) => {
+                    const idx = wordsData.findIndex(w => w.id === item.id);
+                    if (idx !== -1) { wordsData[idx].chineseDefinition = e.target.value; renderQuiz(); }
+                });
+                definitionPanel.appendChild(div);
+            });
+        }
+
+        async function translateWords() {
+            const btn = document.getElementById('generateDefinitionsBtn');
+            safePlaySound('jump'); btn.disabled = true;
+            const originalText = btn.querySelector('.zh-label').innerText;
+            btn.querySelector('.zh-label').innerText = '翻譯中...';
+            let count = 0;
+            for (let w of wordsData) {
+                if (!w.chineseDefinition) {
+                    try {
+                        const res = await fetch(`https://api.mymemory.translated.net/get?q=${w.text}&langpair=en|zh-TW`);
+                        const data = await res.json();
+                        if (data.responseData) { w.chineseDefinition = data.responseData.translatedText; count++; }
+                    } catch(e) {}
+                }
+            }
+            renderDefinitionPanel(); renderQuiz();
+            btn.disabled = false; btn.querySelector('.zh-label').innerText = originalText;
+            showModal('SUCCESS', `完成翻譯！(${count}個)`);
+        }
+
+        function playSpeech(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US'; u.rate = 0.8;
+                window.speechSynthesis.speak(u);
+            }
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quizContent');
+            container.innerHTML = '';
+            if (wordsData.length === 0) return;
+            const showDef = document.getElementById('showDefinitions').checked;
+            const list = document.createElement('div');
+            list.className = 'flex flex-col gap-4';
+
+            wordsData.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex flex-wrap items-center border-b-2 border-dashed border-gray-300 pb-3';
+                const coin = document.createElement('button');
+                coin.className = 'coin-btn mr-3 flex-shrink-0';
+                coin.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
+                coin.onclick = (e) => { e.stopPropagation(); playSpeech(item.text); safePlaySound('coin'); };
+                row.appendChild(coin);
+                const num = document.createElement('span');
+                num.className = 'font-bold text-gray-400 mr-2 font-mono'; num.innerText = item.id + '.';
+                row.appendChild(num);
+                const wordWrap = document.createElement('span');
+                wordWrap.className = 'interactive-word font-mono mr-4 text-2xl';
+                for(let i=0; i<item.text.length; i++) {
+                    const char = document.createElement('span');
+                    char.className = 'cursor-pointer hover:bg-yellow-200 rounded px-1 transition';
+                    if (item.blankState[i]) { char.innerHTML = '<span class="blank-space">_</span>'; char.classList.add('text-red-500', 'font-black'); } 
+                    else { char.innerText = item.text[i]; char.classList.add('text-blue-700', 'font-bold'); }
+                    char.onclick = () => { item.blankState[i] = !item.blankState[i]; renderQuiz(); };
+                    wordWrap.appendChild(char);
+                }
+                row.appendChild(wordWrap);
+                if (showDef && item.chineseDefinition) {
+                    const def = document.createElement('span');
+                    def.className = 'text-gray-600 font-bold bg-gray-100 px-2 rounded text-sm zh-game-font ml-auto';
+                    def.innerText = item.chineseDefinition;
+                    row.appendChild(def);
+                }
+                list.appendChild(row);
+            });
+            container.appendChild(list);
+        }
+
+        function setColumns(cols) {
+            safePlaySound('jump'); currentColumns = cols;
+            document.getElementById('quizContent').style.columns = cols;
+            if(cols===1) { document.getElementById('cols1Btn').classList.remove('opacity-50'); document.getElementById('cols2Btn').classList.add('opacity-50'); }
+            else { document.getElementById('cols1Btn').classList.add('opacity-50'); document.getElementById('cols2Btn').classList.remove('opacity-50'); }
+        }
+
+        function doExportPDF() { safePlaySound('jump'); if (wordsData.length === 0) { showModal('Oops', '請先生成內容！'); return; } window.print(); }
+        
+        function doExportWord() {
+            safePlaySound('jump'); if (wordsData.length === 0) { showModal('Oops', '請先生成內容！'); return; }
+            const content = document.getElementById('quizOutput').outerHTML;
+            const html = `<html><head><meta charset='utf-8'></head><body>${content}</body></html>`;
+            const blob = new Blob(['\ufeff', html], {type: 'application/msword'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'Super_Word_Quiz.doc';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+
+        function doSaveCloud() {
+            safePlaySound('jump'); if (wordsData.length === 0) { showModal('Oops', '請先生成內容！'); return; }
+            const msg = document.getElementById('saveMessage'); msg.classList.remove('hidden'); msg.innerText = 'Connecting...';
+            setTimeout(() => { safePlaySound('coin'); msg.innerHTML = `<span class="text-green-600 font-bold">★ 存檔成功 (模擬)!</span><br>Code: LEVEL-1`; }, 1000);
+        }
+
+        function doExportHTML() {
+            safePlaySound('jump');
+            if (wordsData.length === 0) { showModal('Oops', '請先生成內容！'); return; }
+            
+            // 重要：傳遞是否顯示中文的設定
+            const showChinese = document.getElementById('showDefinitions').checked;
+            const exportObj = { words: wordsData, showChinese: showChinese };
+            const exportData = JSON.stringify(exportObj);
+            
+            const htmlContent = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Vocabulary Challenge</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+    :root { --mm-blue: #5C94FC; --brick-color: #92400C; }
+    body { 
+        background-color: var(--mm-blue); font-family: 'DotGothic16', sans-serif;
+        background-image: linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px);
+        background-size: 40px 40px; padding-bottom: 70px; user-select: none; margin: 0; overflow: hidden;
+    }
+    .ground-floor {
+        position: fixed; bottom: 0; left: 0; width: 100%; height: 48px; background-color: var(--brick-color);
+        background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.1) 0, rgba(0,0,0,0.1) 10px, transparent 10px, transparent 20px);
+        border-top: 4px solid #000; z-index: 50;
+    }
+    .game-container { 
+        max-width: 800px; margin: 30px auto; background: #fff; border: 4px solid #000; 
+        border-radius: 8px; padding: 20px; box-shadow: 10px 10px 0 rgba(0,0,0,0.4); 
+        height: 80vh; overflow-y: auto; display: none;
+    }
+    .title-area { text-align: center; border-bottom: 4px solid #000; padding-bottom: 20px; margin-bottom: 20px; }
+    .main-title { font-family: 'Press Start 2P'; font-size: 1.8rem; color: #E52521; text-shadow: 3px 3px 0 #000; }
+    .coin-audio-btn {
+        width: 36px; height: 36px; background: #FFD700; border: 2px solid #DAA520; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; margin-right: 15px; cursor: pointer;
+        box-shadow: 2px 2px 0 rgba(0,0,0,0.3); transition: transform 0.1s; animation: spin 4s infinite linear;
+    }
+    @keyframes spin { 0% { transform: rotateY(0deg); } 20% { transform: rotateY(360deg); } 100% { transform: rotateY(360deg); } }
+    .coin-audio-btn:active { transform: scale(0.9); }
+    .coin-audio-btn svg { width: 20px; height: 20px; fill: #B8860B; }
+    .input-char { 
+        width: 34px; height: 44px; border: 3px solid #ccc; border-bottom: 5px solid #555; 
+        text-align: center; font-size: 1.5rem; margin: 2px; font-family: 'Courier New', monospace; 
+        font-weight: bold; background: #fdf6e3; border-radius: 4px; outline: none;
+    }
+    .input-char:focus { background: #fff; border-color: #E52521; transform: translateY(-2px); }
+    .correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #15803d; }
+    .incorrect { background: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c; }
+    .check-btn { 
+        font-family: 'Press Start 2P'; padding: 15px 30px; background: #E52521; color: white; 
+        border: 4px solid #000; box-shadow: 6px 6px 0 #000; cursor: pointer; font-size: 1rem;
+    }
+    .check-btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #000; }
+    
+    /* Start Screen Props */
+    .start-screen { position: fixed; inset: 0; background: #5C94FC; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .start-bg-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; }
+    .prop-pipe { position: absolute; bottom: 48px; right: 10%; width: 60px; height: 100px; background: #43B047; border: 4px solid #000; }
+    .prop-pipe::before { content:''; position:absolute; top:-30px; left:-10px; width:72px; height:30px; background:#43B047; border:4px solid #000; }
+    .prop-brick { position: absolute; bottom: 180px; left: 15%; width: 40px; height: 40px; background: #92400C; border: 4px solid #000; box-shadow: inset 4px 4px 0 rgba(255,255,255,0.3); }
+    .prop-brick:nth-child(2) { left: 19%; } 
+    .prop-brick:nth-child(3) { left: 23%; }
+    .prop-tree { position: absolute; bottom: 48px; left: 5%; width: 20px; height: 60px; background: #8B4513; border: 3px solid #000; }
+    .prop-tree::after { content:''; position:absolute; top:-40px; left:-30px; width:80px; height:60px; background: #43B047; border-radius: 40px; border: 4px solid #000; }
+    
+    /* Start Button Mushroom */
+    .mushroom-btn { 
+        width: 80px; height: 80px; margin-top: 30px; cursor: pointer; animation: pulse 1s infinite; 
+        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="%23E52521" d="M50 10 C20 10 5 35 5 55 H95 C95 35 80 10 50 10 Z"/><circle cx="30" cy="35" r="8" fill="white"/><circle cx="70" cy="35" r="8" fill="white"/><circle cx="50" cy="18" r="8" fill="white"/><path fill="%23FFD700" d="M35 55 L35 90 L65 90 L65 55 Z" stroke="black" stroke-width="3"/><path fill="none" stroke="black" stroke-width="5" d="M50 10 C20 10 5 35 5 55 H95 C95 35 80 10 50 10 Z"/></svg>') no-repeat center/contain;
+        transition: transform 0.1s;
+    }
+    .mushroom-btn:hover { transform: scale(1.1); }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+</style>
+</head>
+<body>
+    <div class="ground-floor"></div>
+    <div class="start-screen" id="startScreen">
+        <div class="start-bg-grid"></div>
+        <!-- Props -->
+        <div class="prop-tree"></div>
+        <div class="prop-brick"></div><div class="prop-brick"></div><div class="prop-brick"></div>
+        <div class="prop-pipe"></div>
+        
+        <h1 style="font-family:'Press Start 2P'; color:#FBD000; font-size:2.5rem; text-shadow:4px 4px #E52521; text-align:center; line-height:1.5; z-index:10;">SUPER<br>WORD WORLD</h1>
+        
+        <div class="mushroom-btn" onclick="startGame()" title="Click to Start"></div>
+        <p style="font-family:'DotGothic16'; color:#fff; margin-top:10px; font-weight:bold; text-shadow:2px 2px 0 #000;">點擊蘑菇開始 (Click Mushroom)</p>
+    </div>
+
+    <div class="game-container" id="gameUI">
+        <div class="title-area"><h1 class="main-title">VOCABULARY<br>CHALLENGE</h1></div>
+        <div id="quizList"></div>
+        <div class="text-center mt-8">
+            <button class="check-btn" onclick="checkAnswers()">CHECK!</button>
+            <div id="score" class="mt-4 font-bold text-2xl font-mono text-blue-600"></div>
+        </div>
+    </div>
+
+    <script>
+        const data = ${exportData};
+        const words = data.words;
+        const showChinese = data.showChinese;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let bgmTimer;
+
+        // BGM Sequencer (Web Audio API)
+        function playBGM() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const notes = [
+                659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0, // Intro
+                523, 0, 0, 392, 0, 0, 330, 0, 0, 440, 0, 493, 0, 466, 440, 0  // Theme
+            ];
+            let idx = 0;
+            bgmTimer = setInterval(() => {
+                const freq = notes[idx % notes.length];
+                if(freq > 0) {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.value = freq;
+                    gain.gain.value = 0.03;
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+                }
+                idx++;
+            }, 150);
+        }
+
+        // Start Game
+        function startGame() {
+            if(bgmTimer) clearInterval(bgmTimer); // Stop BGM
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameUI').style.display = 'block';
+            playLevelStartSound();
+            render();
+        }
+        
+        // Auto-play BGM on interaction if possible, or wait for click
+        document.body.addEventListener('click', () => {
+            if(!bgmTimer && document.getElementById('startScreen').style.display !== 'none') {
+                playBGM();
+            }
+        }, {once:true});
+
+        function playLevelStartSound() {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.value = 0.1;
+            osc.start(); osc.stop(now + 0.5);
+        }
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US'; u.rate = 0.7; u.pitch = 1.3;
+            window.speechSynthesis.speak(u);
+        }
+
+        function playSound(type) {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            
+            if(type === 'coin') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(990, now);
+                osc.frequency.setValueAtTime(1320, now + 0.08);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                osc.start(); osc.stop(now + 0.3);
+            } else if (type === 'clear') {
+                // Level Clear Fanfare (Simplified)
+                const t = now;
+                const speed = 0.1;
+                [196, 261, 329, 392, 523, 659].forEach((f, i) => {
+                    const o = audioCtx.createOscillator(); o.type='square'; o.frequency.value=f;
+                    const g = audioCtx.createGain(); g.gain.value=0.05;
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(t + i*speed); o.stop(t + i*speed + 0.08);
+                });
+            }
+        }
+
+        function render() {
+            const div = document.getElementById('quizList');
+            words.forEach((w, idx) => {
+                const row = document.createElement('div');
+                row.className = 'word-row';
+                const audioBtn = document.createElement('button');
+                audioBtn.className = 'coin-audio-btn';
+                audioBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
+                audioBtn.onclick = () => speak(w.text);
+                row.appendChild(audioBtn);
+
+                w.text.split('').forEach((char, cIdx) => {
+                    if(w.blankState[cIdx]) {
+                        const input = document.createElement('input');
+                        input.type = 'text'; input.maxLength = 1; input.className = 'input-char';
+                        input.dataset.wordId = w.id; input.dataset.cIdx = cIdx;
+                        input.onkeyup = (e) => { if(e.key.length === 1) { const next = input.nextElementSibling; if(next && next.tagName === 'INPUT') next.focus(); } };
+                        row.appendChild(input);
+                    } else {
+                        const span = document.createElement('span');
+                        span.innerText = char; span.className = 'text-2xl font-bold font-mono px-1 mx-1 text-gray-800';
+                        row.appendChild(span);
+                    }
+                });
+                
+                // 只有在 Maker 端有勾選顯示中文時，這裡才顯示
+                if(showChinese && w.chineseDefinition) {
+                    const def = document.createElement('span');
+                    def.innerText = w.chineseDefinition;
+                    def.className = 'ml-auto text-sm font-bold text-gray-600 bg-gray-200 px-2 rounded';
+                    row.appendChild(def);
+                }
+                div.appendChild(row);
+            });
+        }
+
+        function checkAnswers() {
+            let correctCount = 0; let totalBlanks = 0;
+            document.querySelectorAll('.input-char').forEach(input => {
+                totalBlanks++;
+                const w = words.find(i => i.id == input.dataset.wordId);
+                if(input.value.toLowerCase() === w.text[input.dataset.cIdx].toLowerCase()) {
+                    correctCount++; input.classList.add('correct'); input.classList.remove('incorrect');
+                } else {
+                    input.classList.add('incorrect'); input.classList.remove('correct');
+                }
+            });
+
+            if(totalBlanks > 0 && correctCount === totalBlanks) {
+                playSound('clear');
+                document.getElementById('score').innerHTML = 'SCORE: 100% <br>✨ LEVEL CLEAR! ✨';
+            } else if (correctCount > 0) {
+                playSound('coin');
+                document.getElementById('score').innerText = 'SCORE: ' + Math.round((correctCount/totalBlanks)*100) + '%';
+            }
+        }
+    <\/script>
+</body>
+</html>`;
+            
+            const blob = new Blob([htmlContent], {type: 'text/html'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Super_Word_Game.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
